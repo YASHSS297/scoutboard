@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+  <div>
+    <h1 class="mb-1 fw-bold" style="font-size: 1.75rem;">Transfers &amp; Market</h1>
+    <div class="text-muted">Compare transfer fees actually paid against estimated market values.</div>
+  </div>
+
+  <form method="GET" action="{{ url_for('main.transfers_view') }}" class="d-flex align-items-center gap-2">
+    <label class="form-label text-muted small fw-semibold mb-0">Season:</label>
+    <select name="season" class="form-select bg-white" style="width: 140px;" onchange="this.form.submit()">
+      {% for s in available_seasons %}
+      <option value="{{ s }}" {% if s == selected_season %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="row g-3">
+  <!-- Left Card: Seasonal Spending & Valuation Ratio -->
+  <div class="col-lg-4">
+    <div class="sb-card p-4">
+      <h3 class="fw-bold mb-1" style="font-size: 1.05rem;">Season Spending &amp; Valuation Ratio</h3>
+      <div class="text-muted small mb-3">Click any season to filter the top transfers list.</div>
+      <div class="table-responsive">
+        <table class="table table-vcenter align-middle mb-0">
+          <thead>
+            <tr class="text-muted small">
+              <th>SEASON</th>
+              <th>AVG RATIO</th>
+              <th>TOTAL SPEND</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for tr in trends %}
+            <tr {% if tr.transfer_season == selected_season %}style="background-color: #eef6f2;"{% endif %}>
+              <td class="fw-bold">
+                <a href="{{ url_for('main.transfers_view', season=tr.transfer_season) }}"
+                   class="text-decoration-none"
+                   style="color: {{ '#21714b' if tr.transfer_season == selected_season else '#18241e' }};">
+                  {{ tr.transfer_season }}
+                </a>
+              </td>
+              <td><span class="sb-pill-amber">{{ tr.avg_ratio }}×</span></td>
+              <td>€{{ "{:,.1f}".format(tr.total_spend_mil) }}M</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Card: Top Transfers for Selected Season -->
+  <div class="col-lg-8">
+    <div class="sb-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3 class="fw-bold mb-0" style="font-size: 1.05rem;">Top Transfers (Season {{ selected_season }})</h3>
+        <span class="text-muted small">Transfers with fee &gt; 0</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-vcenter table-hover align-middle mb-0">
+          <thead>
+            <tr class="text-muted small">
+              <th>PLAYER</th>
+              <th>MOVE</th>
+              <th>FEE</th>
+              <th>VALUATION</th>
+              <th>FEE / VAL</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transfers %}
+            <tr>
+              <td>
+                <a href="{{ url_for('main.player_profile', player_id=t.player_id) }}" class="fw-bold text-dark text-decoration-underline">
+                  {{ t.player_name }}
+                </a>
+              </td>
+              <td class="text-muted">{{ t.from_club_name }} &rarr; {{ t.to_club_name }}</td>
+              <td class="fw-bold">€{{ "{:,.0f}".format(t.transfer_fee) }}</td>
+              <td>€{{ "{:,.0f}".format(t.market_value_in_eur) }}</td>
+              <td>
+                <span class="badge" style="background-color: #21714b; color: #fff;">{{ t.fee_to_val_ratio }}×</span>
+              </td>
+            </tr>
+            {% else %}
+            <tr>
+              <td colspan="5" class="text-center text-muted py-4">No paid transfers found for season {{ selected_season }}.</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

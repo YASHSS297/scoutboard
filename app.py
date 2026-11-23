@@ -1,10 +1,15 @@
+import os
+os.environ["DISABLE_SQLALCHEMY_CEXT"] = "1"
+
 from flask import Flask
+from config import Config
+from routes.main import main_bp
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
-@app.route("/")
-def home():
-    return "ScoutBoard is running"
+# Register routes blueprint
+app.register_blueprint(main_bp)
 
 if __name__ == "__main__":
     app.run(debug=True)

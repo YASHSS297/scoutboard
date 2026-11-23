@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-3">
+  <div>
+    <h1 class="mb-1 fw-bold" style="font-size: 1.75rem;">Dashboard</h1>
+    <div class="text-muted">Find players whose output is high for their price.</div>
+  </div>
+</div>
+
+<!-- Inline Filter Bar -->
+<form method="GET" action="{{ url_for('main.dashboard') }}" class="row g-3 mb-4">
+  <div class="col-md-3">
+    <label class="form-label text-muted small fw-semibold mb-1">League</label>
+    <select name="competition_id" class="form-select bg-white" onchange="this.form.submit()">
+      <option value="">All domestic leagues</option>
+      {% for c in filters.competitions %}
+      <option value="{{ c.competition_id }}" {% if c.competition_id == selected_comp %}selected{% endif %}>
+        {{ c.name }} ({{ c.country_name }})
+      </option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label text-muted small fw-semibold mb-1">Season</label>
+    <select name="season" class="form-select bg-white" onchange="this.form.submit()">
+      <option value="">All seasons</option>
+      {% for s in filters.seasons %}
+      <option value="{{ s }}" {% if s == selected_season %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label text-muted small fw-semibold mb-1">Position</label>
+    <select name="position" class="form-select bg-white" onchange="this.form.submit()">
+      <option value="">All positions</option>
+      {% for pos in filters.positions %}
+      <option value="{{ pos }}" {% if pos == selected_pos %}selected{% endif %}>{{ pos }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label text-muted small fw-semibold mb-1">Minimum minutes</label>
+    <select name="min_minutes" class="form-select bg-white" onchange="this.form.submit()">
+      {% for m in [450, 900, 1350, 1800] %}
+      <option value="{{ m }}" {% if m == min_minutes %}selected{% endif %}>{{ m }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</form>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Players in view</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">{{ "{:,}".format(dash.total_in_view) }}</div>
+      <div class="text-muted small">after the minutes filter</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Median market value</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">€{{ dash.median_market_value_m }}M</div>
+      <div class="text-muted small">estimate, not a fee</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Average fee ÷ value</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">{{ dash.avg_fee_ratio }}×</div>
+      <div class="text-muted small">transfers with a fee above 0</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Possibly undervalued</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem; color: #21714b;">{{ dash.undervalued_players|length }}</div>
+      <div class="text-muted small">high output, below-median value</div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle 2-Column Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-8">
+    <div class="sb-card p-4 h-100">
+      <h3 class="fw-bold mb-1" style="font-size: 1.05rem;">Output against market value</h3>
+      <div class="text-muted small mb-2">Each dot is one player. Amber dots score above the median but cost less than the median.</div>
+      {{ scatter_chart | safe }}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sb-card p-4 h-100 d-flex flex-column">
+      <h3 class="fw-bold mb-1" style="font-size: 1.05rem;">Fee against market value</h3>
+      <div class="text-muted small mb-3">Average fee ÷ value at transfer, by league. 1.0× means fee equals value.</div>
+
+      <div class="my-auto">
+        {% for lg in dash.league_ratios %}
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold mb-1">
+            <span>{{ lg.league_name }}</span>
+            <span>{{ lg.ratio }}×</span>
+          </div>
+          <div class="progress" style="height: 10px; background-color: #e9eeec;">
+            {% set pct = ((lg.ratio / 1.4) * 100) | round %}
+            <div class="progress-bar" style="width: {{ pct if pct <= 100 else 100 }}%; background-color: #21714b;"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="text-muted small mt-2">Bars are scaled so that 1.4× fills the track.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Table: Possibly Undervalued Players -->
+<div class="sb-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0" style="font-size: 1.05rem;">Possibly undervalued players</h3>
+    <span class="text-muted small">Showing {{ dash.undervalued_players[:10]|length }} of {{ dash.undervalued_players|length }}. A screening aid, not a verdict.</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter align-middle mb-0">
+      <thead>
+        <tr class="text-muted small">
+          <th>PLAYER</th>
+          <th>POS</th>
+          <th>AGE</th>
+          <th>CLUB</th>
+          <th>MINUTES</th>
+          <th>G+A PER 90</th>
+          <th>VALUE</th>
+          <th>POSITION PERCENTILE</th>
+          <th>FLAG</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in dash.undervalued_players[:10] %}
+        <tr>
+          <td>
+            <a href="{{ url_for('main.player_profile', player_id=p.player_id) }}" class="fw-bold text-dark text-decoration-underline">
+              {{ p.name }}
+            </a>
+          </td>
+          <td>{{ p.position[:2]|upper }}</td>
+          <td>{{ p.age or '—' }}</td>
+          <td>{{ p.current_club_name or 'Unknown' }}</td>
+          <td>{{ "{:,}".format(p.total_minutes) }}</td>
+          <td class="fw-semibold">{{ "%.2f"|format(p.contrib_per_90) }}</td>
+          <td>€{{ "%.1f"|format(p.market_value_in_eur / 1e6) }}M</td>
+          <td>{{ p.percentile_int }}th</td>
+          <td><span class="sb-pill-amber">Possibly undervalued</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-center text-muted py-4">No undervalued targets in current filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
