@@ -4,7 +4,6 @@ config.py
 models
 importers
 services
-static
 templates
 routes
 app.py
