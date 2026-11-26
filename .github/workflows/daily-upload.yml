@@ -1,0 +1,33 @@
+name: Daily file upload
+
+on:
+  schedule:
+    - cron: "30 4 * * *"   # 10:00 AM IST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Add next file
+        run: |
+          while IFS= read -r file || [ -n "$file" ]; do
+            file="${file%$'\r'}"
+            [ -z "$file" ] && continue
+            if [ ! -e "$file" ]; then
+              git checkout origin/staging -- "$file"
+              git config user.name "Yash Shinde"
+              git config user.email "shindeyash297@gamil.com"
+              git commit -m "Add $file"
+              git push
+              exit 0
+            fi
+          done < upload_order.txt
+          echo "All files uploaded"

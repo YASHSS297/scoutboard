@@ -21,3 +21,15 @@ scoutboard/
 ├── services/               # Decoupled SQL/Python analytics & Plotly chart builders
 ├── templates/              # Jinja2 + Tabler UI templates
 └── tests/                  # Unit and Flask integration tests (pytest)
+
+
+## Dataset
+Download the Transfermarkt dataset from <DATASET_LINK> and place these files in `data/raw/`:
+
+- appearances.csv
+- clubs.csv
+- competitions.csv
+- games.csv
+- player_valuations.csv
+- players.csv
+- transfers.csv
