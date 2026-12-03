@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="fw-bold mb-1" style="font-size: 1.75rem;">Scout list</h1>
+<p class="text-muted mb-4">Full ranked scouting table filtered by league, season, position, and minimum minutes.</p>
+
+<div class="sb-card p-4">
+  <div class="table-responsive">
+    <table class="table table-vcenter align-middle mb-0">
+      <thead>
+        <tr class="text-muted small">
+          <th>RANK</th><th>PLAYER</th><th>POS</th><th>AGE</th><th>CLUB</th>
+          <th>MINUTES</th><th>G+A PER 90</th><th>VALUE</th><th>PERCENTILE</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in players %}
+        <tr>
+          <td class="fw-bold">#{{ p.pos_rank }}</td>
+          <td><a href="{{ url_for('main.player_profile', player_id=p.player_id) }}" class="fw-bold text-dark">{{ p.name }}</a></td>
+          <td>{{ p.position }}</td>
+          <td>{{ p.age or '—' }}</td>
+          <td>{{ p.current_club_name or 'Unknown' }}</td>
+          <td>{{ "{:,}".format(p.total_minutes) }}</td>
+          <td class="fw-semibold">{{ "%.2f"|format(p.contrib_per_90) }}</td>
+          <td>{{ "€%.1fM"|format(p.market_value_in_eur / 1e6) if p.market_value_in_eur else 'N/A' }}</td>
+          <td>{{ p.percentile_int }}th</td>
+          <td>
+            <form action="{{ url_for('main.add_shortlist_item', player_id=p.player_id) }}" method="POST">
+              <button class="btn btn-sm btn-outline-success" type="submit">+ Shortlist</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="page-header d-print-none mb-3">
+  <h2 class="page-title">Head-to-Head Player Comparison</h2>
+</div>
+
+<div class="card mb-4">
+  <div class="card-body">
+    <form method="GET" action="{{ url_for('main.compare_view') }}" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label">Player 1</label>
+        <select name="p1" class="form-select">
+          <option value="">Select first player...</option>
+          {% for p in all_players %}
+          <option value="{{ p.player_id }}" {% if p.player_id == p1_id %}selected{% endif %}>
+            {{ p.name }} ({{ p.current_club_name or 'N/A' }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-5">
+        <label class="form-label">Player 2</label>
+        <select name="p2" class="form-select">
+          <option value="">Select second player...</option>
+          {% for p in all_players %}
+          <option value="{{ p.player_id }}" {% if p.player_id == p2_id %}selected{% endif %}>
+            {{ p.name }} ({{ p.current_club_name or 'N/A' }})
+          </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100">Compare</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{% if player1 and player2 %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table text-center">
+      <thead>
+        <tr>
+          <th class="w-33 fs-3 text-primary">{{ player1.name }}</th>
+          <th class="w-33 text-muted">Metric</th>
+          <th class="w-33 fs-3 text-success">{{ player2.name }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>{{ player1.current_club_name or 'N/A' }}</td>
+          <td class="fw-bold">Current Club</td>
+          <td>{{ player2.current_club_name or 'N/A' }}</td>
+        </tr>
+        <tr>
+          <td>{{ player1.position }}</td>
+          <td class="fw-bold">Position</td>
+          <td>{{ player2.position }}</td>
+        </tr>
+        <tr>
+          <td class="fw-bold">{{ "€{:,.0f}".format(player1.market_value_in_eur) if player1.market_value_in_eur is not none and player1.market_value_in_eur > 0 else 'N/A' }}</td>
+          <td class="fw-bold">Market Value</td>
+          <td class="fw-bold">{{ "€{:,.0f}".format(player2.market_value_in_eur) if player2.market_value_in_eur is not none and player2.market_value_in_eur > 0 else 'N/A' }}</td>
+        </tr>
+        <tr>
+          <td>{{ player1.stats.total_matches or 0 }}</td>
+          <td class="fw-bold">Career Matches</td>
+          <td>{{ player2.stats.total_matches or 0 }}</td>
+        </tr>
+        <tr>
+          <td>{{ "{:,}".format(player1.stats.total_minutes or 0) }}</td>
+          <td class="fw-bold">Career Minutes</td>
+          <td>{{ "{:,}".format(player2.stats.total_minutes or 0) }}</td>
+        </tr>
+        <tr>
+          <td>{{ player1.stats.total_goals or 0 }}</td>
+          <td class="fw-bold">Career Goals</td>
+          <td>{{ player2.stats.total_goals or 0 }}</td>
+        </tr>
+        <tr>
+          <td>{{ player1.stats.total_assists or 0 }}</td>
+          <td class="fw-bold">Career Assists</td>
+          <td>{{ player2.stats.total_assists or 0 }}</td>
+        </tr>
+        <tr class="table-active">
+          <td class="fs-3 fw-bold text-primary">{{ player1.contrib_per_90 }}</td>
+          <td class="fw-bold">Contributions / 90</td>
+          <td class="fs-3 fw-bold text-success">{{ player2.contrib_per_90 }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

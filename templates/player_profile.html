@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+  <div>
+    <a href="{{ url_for('main.dashboard') }}" class="small fw-semibold text-decoration-none" style="color: #21714b;">
+      &larr; Back to dashboard
+    </a>
+    <h1 class="fw-bold mb-1 mt-1" style="font-size: 1.85rem;">{{ player.name }}</h1>
+    <div class="text-muted">
+      {{ player.position }} &middot; age {{ player.age or 'N/A' }} &middot; {{ player.current_club_name or 'Free Agent' }}
+    </div>
+  </div>
+  <div>
+    <form action="{{ url_for('main.add_shortlist_item', player_id=player.player_id) }}" method="POST" class="d-inline">
+      <button type="submit" class="sb-btn-green">Add to shortlist</button>
+    </form>
+  </div>
+</div>
+
+<!-- 4 KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Market value</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">
+        {% if player.market_value_in_eur is not none and player.market_value_in_eur > 0 %}
+          €{{ "%.1f"|format(player.market_value_in_eur / 1e6) }}M
+        {% else %}
+          N/A
+        {% endif %}
+      </div>
+      <div class="text-muted small">current Transfermarkt estimate</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">G+A per 90</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">{{ "%.2f"|format(player.contrib_per_90) }}</div>
+      <div class="text-muted small">{{ player.position|lower }} median {{ "%.2f"|format(player.pos_median_c90) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Minutes played</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem;">{{ "{:,}".format(player.stats.total_minutes) }}</div>
+      <div class="text-muted small">career domestic &amp; cup total</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="sb-card p-3">
+      <div class="text-muted small fw-bold text-uppercase">Position percentile</div>
+      <div class="fw-bold my-1" style="font-size: 1.85rem; color: #21714b;">{{ player.pos_percentile }}th</div>
+      <div class="text-muted small">among {{ player.position|lower }}s with 900+ mins</div>
+    </div>
+  </div>
+</div>
+
+<!-- Middle 2-Column Visuals -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-7">
+    <div class="sb-card p-4 h-100">
+      <h3 class="fw-bold mb-1" style="font-size: 1.05rem;">Market value over time</h3>
+      <div class="text-muted small mb-2">Estimated valuation trajectory across recorded dates.</div>
+      {{ valuation_chart | safe }}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sb-card p-4 h-100 d-flex flex-column">
+      <h3 class="fw-bold mb-1" style="font-size: 1.05rem;">Per 90 against the position median</h3>
+      <div class="text-muted small mb-3">{{ player.position }}s with at least 900 minutes.</div>
+
+      {% set max_scale = [player.contrib_per_90, player.pos_median_c90, 1.0] | max %}
+
+      <!-- Goals per 90 -->
+      <div class="mb-3">
+        <div class="small fw-semibold mb-1">Goals per 90</div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.goals_per_90 / max_scale * 100)|round }}%; background-color: #21714b;"></div>
+          </div>
+          <span class="small fw-bold">{{ "%.2f"|format(player.goals_per_90) }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.pos_median_g90 / max_scale * 100)|round }}%; background-color: #8b9590;"></div>
+          </div>
+          <span class="small text-muted">{{ "%.2f"|format(player.pos_median_g90) }}</span>
+        </div>
+      </div>
+
+      <!-- Assists per 90 -->
+      <div class="mb-3">
+        <div class="small fw-semibold mb-1">Assists per 90</div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.assists_per_90 / max_scale * 100)|round }}%; background-color: #21714b;"></div>
+          </div>
+          <span class="small fw-bold">{{ "%.2f"|format(player.assists_per_90) }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.pos_median_a90 / max_scale * 100)|round }}%; background-color: #8b9590;"></div>
+          </div>
+          <span class="small text-muted">{{ "%.2f"|format(player.pos_median_a90) }}</span>
+        </div>
+      </div>
+
+      <!-- Contributions per 90 -->
+      <div class="mb-3">
+        <div class="small fw-semibold mb-1">Contributions per 90</div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.contrib_per_90 / max_scale * 100)|round }}%; background-color: #21714b;"></div>
+          </div>
+          <span class="small fw-bold">{{ "%.2f"|format(player.contrib_per_90) }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="progress flex-grow-1" style="height: 10px; background: transparent;">
+            <div class="progress-bar" style="width: {{ (player.pos_median_c90 / max_scale * 100)|round }}%; background-color: #8b9590;"></div>
+          </div>
+          <span class="small text-muted">{{ "%.2f"|format(player.pos_median_c90) }}</span>
+        </div>
+      </div>
+
+      <div class="mt-auto pt-2 small text-muted d-flex gap-3">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#21714b;border-radius:2px;"></span> {{ player.name }}</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#8b9590;border-radius:2px;"></span> {{ player.position }} median</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom Transfer History Table -->
+<div class="sb-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="fw-bold mb-0" style="font-size: 1.05rem;">Transfer history</h3>
+    <span class="text-muted small">Fee is the amount paid. Value is the estimate at the time.</span>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-vcenter align-middle mb-0">
+      <thead>
+        <tr class="text-muted small">
+          <th>SEASON</th>
+          <th>FROM</th>
+          <th>TO</th>
+          <th>FEE</th>
+          <th>VALUE AT TRANSFER</th>
+          <th>FEE ÷ VALUE</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in player.transfers %}
+        <tr>
+          <td class="fw-semibold">{{ t.transfer_season }}</td>
+          <td>{{ t.from_club_name or 'Unknown' }}</td>
+          <td>{{ t.to_club_name or 'Unknown' }}</td>
+          <td>
+            {% if t.transfer_fee is not none and t.transfer_fee > 0 %}
+              €{{ "%.1f"|format(t.transfer_fee / 1e6) }}M
+            {% else %}
+              Free
+            {% endif %}
+          </td>
+          <td>
+            {% if t.market_value_in_eur is not none and t.market_value_in_eur > 0 %}
+              €{{ "%.1f"|format(t.market_value_in_eur / 1e6) }}M
+            {% else %}
+              —
+            {% endif %}
+          </td>
+          <td>{{ t.ratio }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-muted py-3">No transfers recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
